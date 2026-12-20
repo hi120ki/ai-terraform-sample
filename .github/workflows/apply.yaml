@@ -1,0 +1,21 @@
+---
+name: apply
+on:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}--${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  apply:
+    uses: hi120ki/ai-terraform-sample/.github/workflows/workflow_call_apply.yaml@main # zizmor: ignore[unpinned-uses] WIF requires this workflow on protected main
+    permissions:
+      id-token: write
+      contents: write
+      pull-requests: write
+      actions: read

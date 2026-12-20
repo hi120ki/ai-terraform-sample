@@ -1,0 +1,56 @@
+---
+name: Authenticate to Anthropic via WIF
+description: Exchange GitHub Actions OIDC JWT for an Anthropic WIF profile when ANTHROPIC_WIF_ENABLED is true
+runs:
+  using: composite
+  steps:
+    - name: Configure Anthropic WIF profile
+      shell: bash
+      run: |
+        set -euo pipefail
+        if [ "${ANTHROPIC_WIF_ENABLED:-}" != "true" ]; then
+          echo "Anthropic WIF not enabled for this target; skipping."
+          exit 0
+        fi
+        org_id="${ANTHROPIC_WIF_ORGANIZATION_ID:-}"
+        rule_id="${ANTHROPIC_WIF_FEDERATION_RULE_ID:-}"
+        sa_id="${ANTHROPIC_WIF_SERVICE_ACCOUNT_ID:-}"
+        ws_id="${ANTHROPIC_WIF_WORKSPACE_ID:-}"
+        if [ -z "$org_id" ] || [ -z "$rule_id" ] || [ -z "$sa_id" ]; then
+          echo "::error::Missing required Anthropic WIF settings in tfaction-root.yaml: ANTHROPIC_WIF_ORGANIZATION_ID, ANTHROPIC_WIF_FEDERATION_RULE_ID, ANTHROPIC_WIF_SERVICE_ACCOUNT_ID"
+          exit 1
+        fi
+        jwt_file="$RUNNER_TEMP/anthropic-gha-jwt"
+        cfg_dir="$RUNNER_TEMP/anthropic-config"
+        mkdir -p "$cfg_dir/configs"
+        chmod 700 "$cfg_dir" "$cfg_dir/configs"
+        curl -fsS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+          "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=https://api.anthropic.com" \
+          | jq -re .value > "$jwt_file"
+        chmod 600 "$jwt_file"
+        jq -n \
+          --arg rule_id "$rule_id" \
+          --arg sa_id "$sa_id" \
+          --arg token_path "$jwt_file" \
+          --arg org_id "$org_id" \
+          --arg ws_id "$ws_id" \
+          '{
+            version: "1.0",
+            authentication: {
+              type: "oidc_federation",
+              federation_rule_id: $rule_id,
+              service_account_id: $sa_id,
+              identity_token: {
+                source: "file",
+                path: $token_path
+              }
+            },
+            organization_id: $org_id,
+            base_url: "https://api.anthropic.com"
+          } + (if $ws_id != "" then {workspace_id: $ws_id} else {} end)' > "$cfg_dir/configs/ci.json"
+        chmod 600 "$cfg_dir/configs/ci.json"
+        {
+          echo "ANTHROPIC_CONFIG_DIR=$cfg_dir"
+          echo "ANTHROPIC_PROFILE=ci"
+          echo "TF_VAR_organization_id=$org_id"
+        } >> "$GITHUB_ENV"

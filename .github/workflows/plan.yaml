@@ -1,0 +1,89 @@
+---
+name: plan
+on: pull_request
+
+concurrency:
+  group: ${{ github.workflow }}--${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  hide-comment:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Hide old comments
+        uses: suzuki-shunsuke/tfaction@v2.4.0
+        with:
+          action: hide-comment
+
+  workflow-lint:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install tools
+        uses: jdx/mise-action@v5.6.2
+
+      - name: Lint GitHub Actions workflows
+        run: |
+          actionlint
+          ghalint run
+          zizmor --offline .github
+
+      - name: Verify Terraform policies against fixtures and all roots
+        run: |
+          conftest verify
+          conftest test terraform/*/*.tf
+
+      - name: Check Go samples
+        run: |
+          go -C sample vet ./...
+          go -C sample test ./...
+
+      - name: Verify public source archive
+        # The public sample itself omits the exporter.
+        if: hashFiles('scripts/export_public.py') != ''
+        run: |
+          work=$(mktemp -d)
+          python3 scripts/export_public.py "$work/source.zip"
+          unzip -q "$work/source.zip" -d "$work/source"
+          cd "$work/source"
+          test ! -e .github/CODEOWNERS
+          test ! -e scripts
+          test ! -e .agents
+          test -z "$(find . -name .env -print -quit)"
+          test -f sample/openai/.env.example
+          test -f sample/anthropic/.env.example
+          go -C sample test ./...
+          conftest test terraform/*/*.tf
+
+      - name: Verify workflow lockfile
+        uses: github/gh-actions-lock@verify/v0.5.1
+
+  plan:
+    uses: hi120ki/ai-terraform-sample/.github/workflows/workflow_call_plan.yaml@main # zizmor: ignore[unpinned-uses] WIF requires this workflow on protected main
+    permissions:
+      id-token: write
+      contents: read
+      pull-requests: write
+      actions: read
+
+  status-check:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    permissions: {}
+    needs: [hide-comment, workflow-lint, plan]
+    if: always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
+    steps:
+      - name: Fail if any job failed or was cancelled
+        run: exit 1

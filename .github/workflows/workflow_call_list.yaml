@@ -1,0 +1,37 @@
+---
+name: list
+on:
+  workflow_call:
+    inputs:
+      is_apply:
+        type: boolean
+        default: false
+    outputs:
+      targets:
+        description: JSON array of changed root module targets
+        value: ${{ jobs.list.outputs.targets }}
+
+permissions: {}
+
+jobs:
+  list:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    env:
+      TFACTION_IS_APPLY: ${{ inputs.is_apply }}
+    outputs:
+      targets: ${{ steps.list-targets.outputs.targets }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: List changed targets
+        id: list-targets
+        uses: suzuki-shunsuke/tfaction@v2.4.0
+        with:
+          action: list-targets

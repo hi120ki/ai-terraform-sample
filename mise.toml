@@ -1,0 +1,12 @@
+[tools]
+actionlint = "1.7.12"
+conftest = "0.71.1"
+ghalint = "1.6.0"
+go = "1.27.5"
+node = "24.24.0"
+"npm:oxfmt" = "0.83.0"
+prek = "0.6.1"
+terraform = "1.17.3"
+tflint = "0.66.0"
+trivy = "0.77.0"
+zizmor = "1.33.1"

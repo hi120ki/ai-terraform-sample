@@ -1,0 +1,6 @@
+# These two refs must match job_workflow_ref on the protected main branch.
+excludes:
+  - policy_name: action_ref_should_be_full_length_commit_sha
+    action_name: hi120ki/ai-terraform-sample/.github/workflows/workflow_call_plan.yaml
+  - policy_name: action_ref_should_be_full_length_commit_sha
+    action_name: hi120ki/ai-terraform-sample/.github/workflows/workflow_call_apply.yaml

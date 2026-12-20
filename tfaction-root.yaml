@@ -1,0 +1,80 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/suzuki-shunsuke/tfaction/refs/heads/latest/schema/tfaction-root.json
+---
+plan_workflow_name: plan.yaml
+terraform_command: terraform
+providers_lock_opts: "-platform=linux_amd64 -platform=darwin_arm64"
+
+available_providers:
+  - name: registry.terraform.io/anthropics/anthropic
+  - name: registry.terraform.io/hashicorp/google
+  - name: registry.terraform.io/openai/openai
+
+limit_changed_dirs:
+  working_dirs: 5
+
+dismiss_approval_before_plan:
+  enabled: true
+  skip_if_unchanged:
+    enabled: true
+
+tflint:
+  enabled: true
+  fix: false
+
+trivy:
+  enabled: true
+
+conftest:
+  policies:
+    - id: tf-security
+      policy: policy
+      tf: true
+
+skip_terraform_files:
+  - "**/*.md"
+
+skip_create_pr: true
+
+target_groups:
+  - working_directory: terraform/backend
+    runs_on: ubuntu-latest
+    terraform_plan_config:
+      gcp_service_account: example-sa-0@example-project.iam.gserviceaccount.com
+      gcp_workload_identity_provider: projects/00000000000/locations/global/workloadIdentityPools/github/providers/github-actions
+    terraform_apply_config:
+      gcp_service_account: example-sa-1@example-project.iam.gserviceaccount.com
+      gcp_workload_identity_provider: projects/00000000000/locations/global/workloadIdentityPools/github/providers/github-actions
+  - working_directory: terraform/anthropic
+    runs_on: ubuntu-latest
+    terraform_plan_config:
+      gcp_service_account: example-sa-2@example-project.iam.gserviceaccount.com
+      gcp_workload_identity_provider: projects/00000000000/locations/global/workloadIdentityPools/github/providers/github-actions
+      env:
+        ANTHROPIC_WIF_ENABLED: "true"
+        ANTHROPIC_WIF_ORGANIZATION_ID: "00000000-0000-0000-0000-000000000000"
+        ANTHROPIC_WIF_FEDERATION_RULE_ID: "REPLACE_ANTHROPIC_WIF_FEDERATION_RULE_ID_9"
+        ANTHROPIC_WIF_SERVICE_ACCOUNT_ID: "REPLACE_ANTHROPIC_WIF_SERVICE_ACCOUNT_ID_10"
+        ANTHROPIC_WIF_WORKSPACE_ID: "REPLACE_ANTHROPIC_WIF_WORKSPACE_ID_11"
+    terraform_apply_config:
+      gcp_service_account: example-sa-3@example-project.iam.gserviceaccount.com
+      gcp_workload_identity_provider: projects/00000000000/locations/global/workloadIdentityPools/github/providers/github-actions
+      env:
+        ANTHROPIC_WIF_ENABLED: "true"
+        ANTHROPIC_WIF_ORGANIZATION_ID: "00000000-0000-0000-0000-000000000000"
+        ANTHROPIC_WIF_FEDERATION_RULE_ID: "REPLACE_ANTHROPIC_WIF_FEDERATION_RULE_ID_12"
+        ANTHROPIC_WIF_SERVICE_ACCOUNT_ID: "REPLACE_ANTHROPIC_WIF_SERVICE_ACCOUNT_ID_13"
+        ANTHROPIC_WIF_WORKSPACE_ID: "REPLACE_ANTHROPIC_WIF_WORKSPACE_ID_11"
+  - working_directory: terraform/openai
+    runs_on: ubuntu-latest
+    terraform_plan_config:
+      gcp_service_account: example-sa-4@example-project.iam.gserviceaccount.com
+      gcp_workload_identity_provider: projects/00000000000/locations/global/workloadIdentityPools/github/providers/github-actions
+      env:
+        OPENAI_GSM_PROJECT_ID: "example-project"
+        OPENAI_GSM_SECRET_ID: "openai-admin-read-key"
+    terraform_apply_config:
+      gcp_service_account: example-sa-5@example-project.iam.gserviceaccount.com
+      gcp_workload_identity_provider: projects/00000000000/locations/global/workloadIdentityPools/github/providers/github-actions
+      env:
+        OPENAI_GSM_PROJECT_ID: "example-project"
+        OPENAI_GSM_SECRET_ID: "openai-admin-key"
