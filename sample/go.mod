@@ -3,7 +3,7 @@ module github.com/hi120ki/ai-terraform-sample/sample
 go 1.27
 
 require (
-	github.com/anthropics/anthropic-sdk-go/v2 v2.24.0
+	github.com/anthropics/anthropic-sdk-go/v2 v2.25.0
 	github.com/joho/godotenv v1.5.1
 	github.com/kelseyhightower/envconfig v1.4.0
 	github.com/openai/openai-go/v3 v3.111.0
