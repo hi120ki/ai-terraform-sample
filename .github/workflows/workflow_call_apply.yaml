@@ -63,7 +63,7 @@ jobs:
 
       - name: Authenticate to Google Cloud
         if: steps.setup.outputs.gcp_workload_identity_provider != ''
-        uses: google-github-actions/auth@v3.0.0
+        uses: google-github-actions/auth@v3.1.0
         with:
           workload_identity_provider: ${{ steps.setup.outputs.gcp_workload_identity_provider }}
           service_account: ${{ steps.setup.outputs.gcp_service_account }}
